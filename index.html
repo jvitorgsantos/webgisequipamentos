@@ -141,6 +141,13 @@
                         <div class="status-checkbox-list">
                             <div class="status-item">
                                 <div class="status-label">
+                                    <input type="checkbox" id="toggleEmpreendimentosLayer" checked>
+                                    <span class="ref-swatch" style="border-color: #ef4444; background: rgba(239, 68, 68, 0.3);"></span>
+                                    <span>Empreendimentos CDHU (Localização)</span>
+                                </div>
+                            </div>
+                            <div class="status-item">
+                                <div class="status-label">
                                     <input type="checkbox" id="toggleLimitesAreas" checked>
                                     <span class="ref-swatch" style="border-color: #00d2d3; background: rgba(0, 210, 211, 0.2);"></span>
                                     <span>Polígonos de Entorno (CDHU)</span>
@@ -183,12 +190,6 @@
             <!-- LEAFLET MAP CONTAINER -->
             <div id="map"></div>
 
-            <!-- FLOATING QUICK COUNTER BADGE -->
-            <div class="map-floating-stats" id="mapFloatingStats">
-                <i class="fa-solid fa-location-dot" style="color: var(--primary);"></i>
-                <span id="floatingStatsText">Carregando dados...</span>
-            </div>
-
             <!-- FLOATING MAP LEGEND -->
             <div class="map-legend">
                 <div class="legend-header-toggle" id="legendHeaderToggle">
@@ -197,15 +198,6 @@
                 </div>
                 <div class="legend-items" id="legendContainer">
                     <!-- Populated dynamically from CONFIG.categories -->
-                </div>
-            </div>
-
-            <!-- FLOATING UPDATE INFO -->
-            <div class="update-info-badge" id="updateInfoBadge" style="display: none;">
-                <i class="fa-solid fa-clock-rotate-left"></i>
-                <div class="update-content">
-                    <span class="update-date">Última atualização: <strong id="updateDate">--</strong></span>
-                    <span class="update-desc" id="updateDesc">--</span>
                 </div>
             </div>
         </main>
@@ -311,16 +303,14 @@
                 <div class="filter-group">
                     <label class="group-title"><i class="fa-solid fa-crosshairs"></i> Escopo do Mapa</label>
                     <select id="exportScopeSelect" class="select-custom">
-                        <option value="CURRENT_FILTER">Visualização e Filtro Ativo no Mapa</option>
-                        <option value="SPECIFIC_EMPREENDIMENTO">Empreendimento Específico (Enquadrar Buffer)</option>
+                        <option value="SPECIFIC_EMPREENDIMENTO" selected>Empreendimento Específico (Enquadrar Buffer)</option>
                         <option value="SPECIFIC_MUNICIPIO">Município Específico</option>
-                        <option value="SPECIFIC_REGIONAL">Regional CDHU Específica</option>
                     </select>
                 </div>
 
-                <!-- SELETOR DINÂMICO DE ALVO DE EXPORTAÇÃO -->
-                <div class="filter-group" id="exportTargetGroup" style="display: none; margin-top: 14px;">
-                    <label class="group-title" id="exportTargetLabel"><i class="fa-solid fa-location-dot"></i> Selecionar Alvo</label>
+                <!-- SELETOR DINAMICO DE ALVO DE EXPORTACAO -->
+                <div class="filter-group" id="exportTargetGroup" style="display: block; margin-top: 14px;">
+                    <label class="group-title" id="exportTargetLabel"><i class="fa-solid fa-hotel"></i> Selecionar Empreendimento</label>
                     <select id="exportTargetSelect" class="select-custom">
                         <!-- Preenchido dinamicamente -->
                     </select>

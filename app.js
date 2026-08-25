@@ -1,6 +1,7 @@
 /**
  * Logica Principal do WebGIS CDHU - Equipamentos Publicos
- * Suporte a filtragem multidimensional, visualizacao cartografica, agrupamento (MarkerCluster),
+ * Suporte a filtragem multidimensional, localizacao e filtragem de empreendimentos CDHU,
+ * visualizacao cartografica de equipamentos sem agrupamento na exportacao,
  * indicadores estatisticos (Chart.js) e exportacao em altissima resolucao (PDF A4 / PNG a 600 DPI)
  * com proporcao 1:1 e isolamento do buffer do empreendimento selecionado.
  */
@@ -16,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Dados Cartograficos
         rawEquipamentos: null,
+        rawEmpreendimentos: null,
         rawLimites: null,
         rawMunicipios: null,
         rawRegionais: null,
@@ -23,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Camadas no Mapa
         markersClusterGroup: null,
         markersSimpleGroup: null,
+        empreendimentosLayer: null,
         limitesLayer: null,
         limiteHighlightLayer: null,
         municipiosLayer: null,
@@ -47,8 +50,9 @@ document.addEventListener('DOMContentLoaded', () => {
             barCategory: null
         },
         
-        // Mapeamento Rapido de Geometria de Limite por Empreendimento
-        limiteGeomMap: new Map() // Nome do Empreendimento => MultiLineString/Polygon Feature
+        // Mapeamentos Rapidos
+        limiteGeomMap: new Map(),        // Nome do Empreendimento => MultiLineString/Polygon Feature
+        empreendimentoGeomMap: new Map() // Nome do Empreendimento => Point Feature
     };
 
     // ==========================================================================
@@ -56,28 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================================================
     initMap();
     setupEventListeners();
-    initUpdateBadge();
     loadData();
-
-    function initUpdateBadge() {
-        if (CONFIG.lastUpdate && CONFIG.lastUpdate.date) {
-            const dateEl = document.getElementById('updateDate');
-            const descEl = document.getElementById('updateDesc');
-            const badge = document.getElementById('updateInfoBadge');
-            
-            if (dateEl) dateEl.textContent = CONFIG.lastUpdate.date;
-            if (descEl) descEl.textContent = CONFIG.lastUpdate.description || '';
-            
-            if (badge) {
-                badge.style.display = 'flex';
-                badge.style.opacity = '1';
-                setTimeout(() => {
-                    badge.style.opacity = '0';
-                    setTimeout(() => { badge.style.display = 'none'; }, 1000);
-                }, 4000);
-            }
-        }
-    }
 
     // ==========================================================================
     // 1. INICIALIZACAO DO MAPA E BASEMAPS
@@ -121,6 +104,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         state.markersSimpleGroup = L.layerGroup();
+        state.empreendimentosLayer = L.layerGroup().addTo(state.map);
         state.limitesLayer = L.layerGroup().addTo(state.map);
         state.limiteHighlightLayer = L.layerGroup().addTo(state.map);
 
@@ -177,10 +161,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // 2. CARREGAMENTO DOS DADOS (GEOJSON)
     // ==========================================================================
     async function loadData() {
-        showToast('Carregando equipamentos e limites de entorno...', 'info');
+        showToast('Carregando dados cartograficos...', 'info');
 
         try {
-            // 1. Carrega Limites de Entorno dos Empreendimentos
+            // 1. Carrega Limites de Entorno dos Empreendimentos (Poligonos)
             try {
                 const resLimites = await fetch(CONFIG.dataPath.limitesAreas + '?t=' + Date.now());
                 if (resLimites.ok) {
@@ -199,10 +183,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.warn('Aviso ao carregar limites_areas.geojson:', errLim);
             }
 
-            // 2. Carrega Camadas de Contexto (Opcionais)
+            // 2. Carrega Empreendimentos CDHU (Pontos de Localizacao)
+            try {
+                const resEmp = await fetch(CONFIG.dataPath.empreendimentos + '?t=' + Date.now());
+                if (resEmp.ok) {
+                    state.rawEmpreendimentos = await resEmp.json();
+                    if (state.rawEmpreendimentos && state.rawEmpreendimentos.features) {
+                        state.rawEmpreendimentos.features.forEach(f => {
+                            const name = f.properties && (f.properties.Name || f.properties.name || f.properties.NOME);
+                            if (name) {
+                                state.empreendimentoGeomMap.set(String(name).trim(), f);
+                            }
+                        });
+                    }
+                }
+            } catch (errEmp) {
+                console.warn('Aviso ao carregar empreendimentos_cdhu.geojson:', errEmp);
+            }
+
+            // 3. Carrega Camadas de Contexto (Opcionais)
             loadReferenceLayers();
 
-            // 3. Carrega Camada Principal de Equipamentos Publicos
+            // 4. Carrega Camada Principal de Equipamentos Publicos
             const response = await fetch(CONFIG.dataPath.equipamentos + '?t=' + Date.now());
             if (!response.ok) throw new Error('Nao foi possivel ler o arquivo equipamentos_areas.geojson');
             
@@ -216,7 +218,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Aplica filtros e renderiza
             applyFilters();
             
-            showToast(`Carregados ${state.rawEquipamentos.features.length} equipamentos publicos em 28 empreendimentos!`, 'success');
+            showToast(`Carregados ${state.rawEquipamentos.features.length} equipamentos publicos em 28 empreendimentos CDHU!`, 'success');
 
         } catch (err) {
             console.error('[WebGIS] Erro critico ao carregar dados:', err);
@@ -416,7 +418,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const categoryCounts = {};
         Object.keys(CONFIG.categories).forEach(k => { categoryCounts[k] = 0; });
 
-        // Filtra as feicoes
+        // Filtra as feicoes de equipamentos
         state.filteredFeatures = state.rawEquipamentos.features.filter(f => {
             const props = f.properties || {};
             const cat = props.categoria || 'Nao Categorizado';
@@ -468,14 +470,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        // Renderiza os marcadores no mapa
+        // Renderiza os marcadores de equipamentos no mapa
         renderMarkers();
+
+        // Renderiza os pontos de localizacao dos empreendimentos CDHU
+        renderEmpreendimentosMarkers();
 
         // Renderiza o destaque do poligono de entorno do empreendimento
         renderEmpreendimentoHighlight();
-
-        // Atualiza o contador flutuante do topo
-        updateFloatingStatsBadge();
 
         // Atualiza o painel de estatisticas / graficos
         updateStatistics();
@@ -570,6 +572,85 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function renderEmpreendimentosMarkers() {
+        if (!state.empreendimentosLayer) return;
+        state.empreendimentosLayer.clearLayers();
+
+        if (!state.rawEmpreendimentos || !state.rawEmpreendimentos.features) return;
+
+        const { regional, municipio, empreendimento } = state.activeFilters;
+
+        state.rawEmpreendimentos.features.forEach(f => {
+            if (!f.geometry || !f.geometry.coordinates) return;
+            const coords = f.geometry.coordinates;
+            const lng = coords[0];
+            const lat = coords[1];
+            if (isNaN(lat) || isNaN(lng)) return;
+
+            const name = f.properties && (f.properties.Name || f.properties.name || f.properties.NOME);
+            const cleanName = name ? String(name).trim() : 'Empreendimento CDHU';
+
+            // Verifica se o empreendimento esta de acordo com o filtro ativo
+            if (empreendimento !== 'ALL' && cleanName !== empreendimento) {
+                return; // Oculta os outros se um estiver selecionado
+            }
+
+            // Custom CDHU Housing Marker
+            const isSelected = cleanName === empreendimento;
+            const pinSize = isSelected ? 42 : 34;
+            const iconSize = isSelected ? 18 : 14;
+
+            const empIcon = L.divIcon({
+                className: 'custom-emp-pin-wrapper',
+                html: `
+                    <div class="custom-emp-pin" style="width: ${pinSize}px; height: ${pinSize}px; ${isSelected ? 'background: linear-gradient(135deg, #f97316, #ea580c); box-shadow: 0 0 24px rgba(249, 115, 22, 1), 0 0 0 4px #ffffff;' : ''}">
+                        <i class="fa-solid fa-hotel" style="font-size: ${iconSize}px;"></i>
+                    </div>
+                `,
+                iconSize: [pinSize, pinSize],
+                iconAnchor: [pinSize / 2, pinSize / 2],
+                popupAnchor: [0, -pinSize / 2]
+            });
+
+            const marker = L.marker([lat, lng], { icon: empIcon, zIndexOffset: 2000 });
+
+            // Popup para Empreendimento CDHU com acao de filtro direto
+            const popupContent = document.createElement('div');
+            popupContent.className = 'popup-container';
+            popupContent.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
+                    <span style="background: #ef4444; color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 12px; text-transform: uppercase;">
+                        <i class="fa-solid fa-hotel"></i> Empreendimento CDHU
+                    </span>
+                </div>
+                <div class="popup-title">${cleanName}</div>
+                <div class="popup-details">
+                    <div class="popup-row">
+                        <i class="fa-solid fa-crosshairs"></i>
+                        <span>Coordenadas: <strong>${lat.toFixed(5)}, ${lng.toFixed(5)}</strong></span>
+                    </div>
+                </div>
+                <button class="btn-filter-emp-action" style="margin-top: 10px; width: 100%; padding: 7px 12px; background: #008f97; color: #ffffff; border: none; border-radius: 6px; font-weight: 700; font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                    <i class="fa-solid fa-filter"></i> Filtrar Equipamentos deste Entorno
+                </button>
+            `;
+
+            popupContent.querySelector('.btn-filter-emp-action').addEventListener('click', () => {
+                const selEmp = document.getElementById('selectEmpreendimento');
+                if (selEmp) {
+                    selEmp.value = cleanName;
+                    selEmp.dispatchEvent(new Event('change'));
+                }
+                marker.closePopup();
+            });
+
+            marker.bindPopup(popupContent, { maxWidth: 300 });
+            marker.bindTooltip(`Empreendimento: ${cleanName}`, { direction: 'top', offset: [0, -pinSize / 2], className: 'emp-tooltip' });
+
+            state.empreendimentosLayer.addLayer(marker);
+        });
+    }
+
     function renderLimitesLayer() {
         if (!state.rawLimites || !state.rawLimites.features) return;
         state.limitesLayer.clearLayers();
@@ -633,24 +714,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 state.map.fitBounds(bounds, { padding: customPadding, maxZoom: 18, animate: false });
             }
         }
-    }
-
-    function updateFloatingStatsBadge() {
-        const badgeText = document.getElementById('floatingStatsText');
-        if (!badgeText) return;
-
-        const totalEqp = state.filteredFeatures.length;
-        const emps = new Set();
-        const muns = new Set();
-
-        state.filteredFeatures.forEach(f => {
-            if (f.properties) {
-                if (f.properties.nome_emp) emps.add(f.properties.nome_emp);
-                if (f.properties.nm_mun) muns.add(f.properties.nm_mun);
-            }
-        });
-
-        badgeText.textContent = `${totalEqp.toLocaleString('pt-BR')} equipamentos em ${emps.size} empreendimento(s) (${muns.size} municipio(s))`;
     }
 
     // ==========================================================================
@@ -829,71 +892,44 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function updateExportOptions() {
             const scope = scopeSelect.value;
-            if (scope === 'CURRENT_FILTER') {
-                if (targetGroup) targetGroup.style.display = 'none';
-                if (customTitle) {
-                    const { regional, municipio, empreendimento } = state.activeFilters;
-                    let title = 'WebGIS CDHU - Diagnostico de Equipamentos Publicos';
-                    if (empreendimento !== 'ALL') title = `Diagnostico de Equipamentos - Empreendimento ${empreendimento}`;
-                    else if (municipio !== 'ALL') title = `Equipamentos Publicos - Municipio de ${municipio}`;
-                    else if (regional !== 'ALL') title = `Equipamentos Publicos - Regional ${regional}`;
-                    customTitle.value = title;
-                }
-            } else {
-                if (targetGroup) targetGroup.style.display = 'block';
-                if (targetSelect) targetSelect.innerHTML = '';
+            if (targetGroup) targetGroup.style.display = 'block';
+            if (targetSelect) targetSelect.innerHTML = '';
 
-                if (scope === 'SPECIFIC_EMPREENDIMENTO') {
-                    if (targetLabel) targetLabel.innerHTML = '<i class="fa-solid fa-hotel"></i> Selecionar Empreendimento';
-                    const emps = new Set();
-                    if (state.rawEquipamentos) {
-                        state.rawEquipamentos.features.forEach(f => {
-                            if (f.properties && f.properties.nome_emp) emps.add(f.properties.nome_emp);
-                        });
-                    }
-                    [...emps].sort().forEach(e => {
-                        const opt = document.createElement('option');
-                        opt.value = e;
-                        opt.textContent = e;
-                        targetSelect.appendChild(opt);
+            if (scope === 'SPECIFIC_EMPREENDIMENTO') {
+                if (targetLabel) targetLabel.innerHTML = '<i class="fa-solid fa-hotel"></i> Selecionar Empreendimento';
+                const emps = new Set();
+                if (state.rawEquipamentos) {
+                    state.rawEquipamentos.features.forEach(f => {
+                        if (f.properties && f.properties.nome_emp) emps.add(f.properties.nome_emp);
                     });
-                    if (customTitle && targetSelect.value) {
-                        customTitle.value = `Diagnostico de Equipamentos - Empreendimento ${targetSelect.value}`;
-                    }
-                } else if (scope === 'SPECIFIC_MUNICIPIO') {
-                    if (targetLabel) targetLabel.innerHTML = '<i class="fa-solid fa-city"></i> Selecionar Municipio';
-                    const muns = new Set();
-                    if (state.rawEquipamentos) {
-                        state.rawEquipamentos.features.forEach(f => {
-                            if (f.properties && f.properties.nm_mun) muns.add(f.properties.nm_mun);
-                        });
-                    }
-                    [...muns].sort().forEach(m => {
-                        const opt = document.createElement('option');
-                        opt.value = m;
-                        opt.textContent = m;
-                        targetSelect.appendChild(opt);
+                }
+                [...emps].sort().forEach(e => {
+                    const opt = document.createElement('option');
+                    opt.value = e;
+                    opt.textContent = e;
+                    if (state.activeFilters.empreendimento === e) opt.selected = true;
+                    targetSelect.appendChild(opt);
+                });
+                if (customTitle && targetSelect.value) {
+                    customTitle.value = `Diagnostico de Equipamentos - Empreendimento ${targetSelect.value}`;
+                }
+            } else if (scope === 'SPECIFIC_MUNICIPIO') {
+                if (targetLabel) targetLabel.innerHTML = '<i class="fa-solid fa-city"></i> Selecionar Municipio';
+                const muns = new Set();
+                if (state.rawEquipamentos) {
+                    state.rawEquipamentos.features.forEach(f => {
+                        if (f.properties && f.properties.nm_mun) muns.add(f.properties.nm_mun);
                     });
-                    if (customTitle && targetSelect.value) {
-                        customTitle.value = `Equipamentos Publicos - Municipio de ${targetSelect.value}`;
-                    }
-                } else if (scope === 'SPECIFIC_REGIONAL') {
-                    if (targetLabel) targetLabel.innerHTML = '<i class="fa-solid fa-map-location-dot"></i> Selecionar Regional';
-                    const regs = new Set();
-                    if (state.rawEquipamentos) {
-                        state.rawEquipamentos.features.forEach(f => {
-                            if (f.properties && f.properties.reg_cdhu) regs.add(f.properties.reg_cdhu);
-                        });
-                    }
-                    [...regs].sort().forEach(r => {
-                        const opt = document.createElement('option');
-                        opt.value = r;
-                        opt.textContent = r;
-                        targetSelect.appendChild(opt);
-                    });
-                    if (customTitle && targetSelect.value) {
-                        customTitle.value = `Equipamentos Publicos - Regional ${targetSelect.value}`;
-                    }
+                }
+                [...muns].sort().forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m;
+                    opt.textContent = m;
+                    if (state.activeFilters.municipio === m) opt.selected = true;
+                    targetSelect.appendChild(opt);
+                });
+                if (customTitle && targetSelect.value) {
+                    customTitle.value = `Equipamentos Publicos - Municipio de ${targetSelect.value}`;
                 }
             }
         }
@@ -904,7 +940,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 const scope = scopeSelect.value;
                 if (scope === 'SPECIFIC_EMPREENDIMENTO') customTitle.value = `Diagnostico de Equipamentos - Empreendimento ${targetSelect.value}`;
                 if (scope === 'SPECIFIC_MUNICIPIO') customTitle.value = `Equipamentos Publicos - Municipio de ${targetSelect.value}`;
-                if (scope === 'SPECIFIC_REGIONAL') customTitle.value = `Equipamentos Publicos - Regional ${targetSelect.value}`;
             });
         }
 
@@ -917,7 +952,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const customTitleInput = document.getElementById('exportCustomTitle');
         const formatBtn = document.querySelector('.export-format-btn.active');
         
-        const scope = scopeSelect ? scopeSelect.value : 'CURRENT_FILTER';
+        const scope = scopeSelect ? scopeSelect.value : 'SPECIFIC_EMPREENDIMENTO';
         const target = targetSelect ? targetSelect.value : '';
         const customTitle = customTitleInput ? customTitleInput.value.trim() : '';
         const format = formatBtn ? formatBtn.dataset.format : 'pdf';
@@ -931,7 +966,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // Determina os filtros do escopo
         let targetEmp = 'ALL';
         let targetMun = 'ALL';
-        let targetReg = 'ALL';
 
         if (scope === 'SPECIFIC_EMPREENDIMENTO' && target) {
             targetEmp = target;
@@ -944,23 +978,11 @@ document.addEventListener('DOMContentLoaded', () => {
             state.activeFilters.empreendimento = 'ALL';
             const selMun = document.getElementById('selectMunicipio');
             if (selMun) selMun.value = target;
-        } else if (scope === 'SPECIFIC_REGIONAL' && target) {
-            targetReg = target;
-            state.activeFilters.regional = target;
-            state.activeFilters.municipio = 'ALL';
-            state.activeFilters.empreendimento = 'ALL';
-            const selReg = document.getElementById('selectRegional');
-            if (selReg) selReg.value = target;
-        } else {
-            targetEmp = state.activeFilters.empreendimento;
-            targetMun = state.activeFilters.municipio;
-            targetReg = state.activeFilters.regional;
         }
 
         // Filtra as feicoes que serao exportadas
         const exportFeatures = state.rawEquipamentos.features.filter(f => {
             const p = f.properties || {};
-            if (targetReg !== 'ALL' && p.reg_cdhu !== targetReg) return false;
             if (targetMun !== 'ALL' && p.nm_mun !== targetMun) return false;
             if (targetEmp !== 'ALL' && p.nome_emp !== targetEmp) return false;
             if (!state.activeFilters.categories.has(p.categoria)) return false;
@@ -985,7 +1007,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (p.reg_cdhu) regs.add(p.reg_cdhu);
         });
 
-        const titleText = customTitle || 'WebGIS CDHU - Diagnostico de Equipamentos Publicos';
+        const titleText = customTitle || (targetEmp !== 'ALL' ? `Diagnostico de Equipamentos - Empreendimento ${targetEmp}` : `Equipamentos Publicos - Municipio de ${targetMun}`);
         const empLabel = emps.size === 1 ? [...emps][0] : `${emps.size} Empreendimento(s)`;
         const munLabel = muns.size === 1 ? [...muns][0] : `${muns.size} Municipio(s)`;
         const regLabel = regs.size === 1 ? [...regs][0] : `${regs.size} Regional(is)`;
@@ -1045,12 +1067,43 @@ document.addEventListener('DOMContentLoaded', () => {
                 }).addTo(offscreenMap);
                 targetBounds = bufferLayer.getBounds();
             }
-        } else if (state.rawLimites && state.rawLimites.features) {
-            // Se for consolidado geral
-            const allBuffers = L.geoJSON(state.rawLimites, {
-                style: CONFIG.layerStyles.limitesAreas
-            }).addTo(offscreenMap);
-            targetBounds = allBuffers.getBounds();
+
+            // Adiciona o Ponto de Localizacao do Empreendimento CDHU no centro do buffer
+            const empPointFeat = state.empreendimentoGeomMap.get(targetEmp);
+            if (empPointFeat && empPointFeat.geometry && empPointFeat.geometry.coordinates) {
+                const epCoords = empPointFeat.geometry.coordinates;
+                const empMarkerIcon = L.divIcon({
+                    className: 'custom-emp-pin-print',
+                    html: `
+                        <div class="custom-emp-pin" style="width: 48px; height: 48px; background: linear-gradient(135deg, #ef4444, #991b1b); border: 4px solid #ffffff; box-shadow: 0 0 20px rgba(0,0,0,0.8);">
+                            <i class="fa-solid fa-hotel" style="font-size: 22px; color: #ffffff;"></i>
+                        </div>
+                    `,
+                    iconSize: [48, 48],
+                    iconAnchor: [24, 24]
+                });
+                L.marker([epCoords[1], epCoords[0]], { icon: empMarkerIcon, zIndexOffset: 3000 }).addTo(offscreenMap);
+            }
+        } else if (targetMun !== 'ALL') {
+            // Se for exportacao por municipio, adiciona os buffers e empreendimentos daquele municipio
+            emps.forEach(empName => {
+                const bFeat = state.limiteGeomMap.get(empName);
+                if (bFeat) {
+                    L.geoJSON(bFeat, {
+                        style: { color: '#00d2d3', weight: 4, dashArray: '10, 8', fillOpacity: 0.1 }
+                    }).addTo(offscreenMap);
+                }
+                const pFeat = state.empreendimentoGeomMap.get(empName);
+                if (pFeat && pFeat.geometry) {
+                    const c = pFeat.geometry.coordinates;
+                    const mIcon = L.divIcon({
+                        html: `<div class="custom-emp-pin" style="width: 42px; height: 42px; border: 3px solid #ffffff;"><i class="fa-solid fa-hotel" style="font-size: 18px; color: #ffffff;"></i></div>`,
+                        iconSize: [42, 42],
+                        iconAnchor: [21, 21]
+                    });
+                    L.marker([c[1], c[0]], { icon: mIcon }).addTo(offscreenMap);
+                }
+            });
         }
 
         // 5. ADICIONA OS PINS INDIVIDUAIS DE EQUIPAMENTOS (SEM CLUSTER, COM ALTA DEFINICAO)
@@ -1222,6 +1275,10 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="print-legend-item-compact">
                 <span class="print-legend-swatch-compact" style="border: 2.5px dashed #f97316; background: rgba(253, 186, 116, 0.35);"></span>
                 <span>Buffer de Entorno (CDHU)</span>
+            </div>
+            <div class="print-legend-item-compact">
+                <span class="print-legend-swatch-compact" style="background: #ef4444; border: 2px solid #ffffff; border-radius: 50%;"></span>
+                <span>Empreendimento CDHU</span>
             </div>
         `;
 
@@ -1410,6 +1467,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Camadas de Referencia
+        const toggleEmps = document.getElementById('toggleEmpreendimentosLayer');
+        if (toggleEmps) {
+            toggleEmps.addEventListener('change', (e) => {
+                if (e.target.checked) state.empreendimentosLayer.addTo(state.map);
+                else state.map.removeLayer(state.empreendimentosLayer);
+            });
+        }
+
         const toggleLimites = document.getElementById('toggleLimitesAreas');
         if (toggleLimites) {
             toggleLimites.addEventListener('change', (e) => {

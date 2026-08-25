@@ -17,6 +17,7 @@ const CONFIG = {
     // Caminhos padrão dos arquivos de dados
     dataPath: {
         equipamentos: "./equipamentos_areas.geojson",
+        empreendimentos: "./empreendimentos_cdhu.geojson",
         limitesAreas: "./limites_areas.geojson",
         regionais: "./regionais_cdhu.geojson",
         municipios: "./municipios_regional_cdhu.geojson"

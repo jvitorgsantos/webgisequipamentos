@@ -567,27 +567,30 @@ body, html {
 }
 
 /* ==========================================================================
-   FLOATING STATS BADGE & LEGEND
-   ========================================================================= */
+   CDHU EMPREENDIMENTO PIN & MAP LEGEND
+   ========================================================================== */
 
-.map-floating-stats {
-    position: absolute;
-    top: 14px;
-    left: 410px;
-    background: rgba(9, 32, 34, 0.85);
-    backdrop-filter: var(--blur-glass);
-    border: 1px solid var(--border-color);
-    border-radius: 30px;
-    padding: 8px 18px;
-    z-index: 500;
+.custom-emp-pin {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 0.85rem;
-    font-weight: 600;
+    justify-content: center;
+    background: linear-gradient(135deg, #ef4444, #991b1b);
+    border: 2.5px solid #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.9), 0 4px 10px rgba(0, 0, 0, 0.7);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+}
+
+.custom-emp-pin:hover {
+    transform: scale(1.3) translateY(-2px);
+    box-shadow: 0 0 24px rgba(239, 68, 68, 1), 0 6px 14px rgba(0, 0, 0, 0.8);
+    z-index: 10000 !important;
+}
+
+.custom-emp-pin i {
     color: #ffffff;
-    box-shadow: var(--shadow-md);
-    transition: var(--transition);
+    font-size: 14px;
 }
 
 .map-legend {
