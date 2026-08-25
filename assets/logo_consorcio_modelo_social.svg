@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 140" width="100%" height="100%">
+  <defs>
+    <linearGradient id="roofDarkW" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1B5B82" />
+      <stop offset="100%" stop-color="#2D7CA8" />
+    </linearGradient>
+    <linearGradient id="roofLightW" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4AA0CC" />
+      <stop offset="100%" stop-color="#73BCDF" />
+    </linearGradient>
+    <linearGradient id="wallLightW" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A5D6EE" />
+      <stop offset="100%" stop-color="#CAE8F7" />
+    </linearGradient>
+    <linearGradient id="swooshGradW" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#A5D6EE" />
+      <stop offset="60%" stop-color="#73BCDF" />
+      <stop offset="100%" stop-color="#4AA0CC" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(10, 0)">
+    <!-- SWOOSH / GROUND -->
+    <path d="M 210,82 L 470,68 L 210,95 Z" fill="url(#swooshGradW)" />
+
+    <!-- BACK HOUSE (TALLER) -->
+    <polygon points="285,8 335,38 326,43 285,17" fill="#134768" />
+    <polygon points="285,8 271,35 335,70 351,43" fill="url(#roofDarkW)" />
+    <polygon points="271,35 312,58 312,90 271,76" fill="url(#wallLightW)" />
+    <polygon points="312,58 360,47 360,76 312,90" fill="#88C4E3" />
+    <rect x="323" y="58" width="7" height="13" fill="#FFFFFF" rx="1" />
+    <rect x="337" y="55" width="7" height="13" fill="#FFFFFF" rx="1" />
+    <rect x="349" y="53" width="7" height="13" fill="#FFFFFF" rx="1" />
+
+    <!-- FRONT HOUSE -->
+    <polygon points="222,27 260,51 251,55 222,36" fill="#206B97" />
+    <polygon points="222,27 212,45 260,72 271,53" fill="url(#roofLightW)" />
+    <polygon points="212,45 225,36 238,45 238,92 212,92" fill="#CAE8F7" />
+    <polygon points="238,45 312,62 312,94 238,92" fill="url(#wallLightW)" />
+    <rect x="219" y="53" width="7" height="16" fill="#FFFFFF" rx="1" />
+    <rect x="219" y="74" width="7" height="15" fill="#FFFFFF" rx="1" />
+    <polygon points="252,77 265,79 265,93 252,92" fill="#FFFFFF" />
+
+    <!-- LOGO TEXT (LIGHT/WHITE FOR DARK NAVBAR) -->
+    <text x="300" y="128" text-anchor="middle" font-family="'Montserrat', 'Outfit', 'Inter', sans-serif" font-weight="900" font-size="28" letter-spacing="2.2" fill="#FFFFFF">
+      CONS&#211;RCIO MODELO SOCIAL
+    </text>
+  </g>
+</svg>

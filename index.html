@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebGIS CDHU - Equipamentos Públicos no Entorno dos Empreendimentos</title>
+    
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- PDF & Canvas Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Leaflet MarkerCluster CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app-container">
+        <!-- NAVBAR -->
+        <header class="navbar">
+            <div class="brand-container">
+                <img src="./assets/cdhu-negativo-v2.png" alt="CDHU Logo" class="brand-logo-img" style="height: 36px; object-fit: contain;">
+                <div class="brand-divider"></div>
+                <img src="./assets/logo_consorcio_modelo_social_white.svg" alt="Consórcio Modelo Social Logo" class="brand-logo-img" style="height: 38px; max-width: 220px; object-fit: contain;">
+                <div class="brand-title">
+                    <h1>WebGIS CDHU <span>| Equipamentos Públicos no Entorno</span></h1>
+                </div>
+            </div>
+
+            <div class="nav-controls">
+                <!-- Search Box -->
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="searchInput" placeholder="Buscar equipamento, empreendimento, município...">
+                </div>
+
+                <!-- Action Buttons -->
+                <button class="btn-header" id="btnResetFilters" title="Limpar todos os filtros e resetar visualização">
+                    <i class="fa-solid fa-rotate-left"></i> Resetar Filtros
+                </button>
+
+                <button class="btn-header btn-primary" id="btnOpenStats" title="Abrir Painel de Estatísticas e Gráficos">
+                    <i class="fa-solid fa-chart-pie"></i> Painel de Indicadores
+                </button>
+
+                <button class="btn-header btn-export-highlight" id="btnExport" title="Gerar e Exportar Mapa em PDF / PNG" style="white-space: nowrap;">
+                    <i class="fa-solid fa-file-export"></i> Exportar Mapa
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="main-content">
+            <!-- COLLAPSIBLE SIDEBAR -->
+            <aside class="sidebar" id="sidebar">
+                <button class="sidebar-toggle-btn" id="btnToggleSidebar" title="Ocultar/Exibir Painel Lateral">
+                    <i class="fa-solid fa-chevron-left" id="toggleIcon"></i>
+                </button>
+
+                <div class="sidebar-header">
+                    <h2><i class="fa-solid fa-sliders"></i> Filtros & Camadas</h2>
+                </div>
+
+                <div class="sidebar-body">
+                    <!-- BASEMAP SWITCHER -->
+                    <div class="filter-group">
+                        <label class="group-title"><i class="fa-solid fa-layer-group"></i> Mapa de Fundo</label>
+                        <div class="basemap-grid" id="basemapContainer">
+                            <!-- Populated dynamically from config.js -->
+                        </div>
+                    </div>
+
+                    <!-- REGIONAL CDHU FILTER -->
+                    <div class="filter-group">
+                        <label class="group-title"><i class="fa-solid fa-map-location-dot"></i> Regional CDHU</label>
+                        <select id="selectRegional" class="select-custom">
+                            <option value="ALL">Todas as Regionais (Consolidado)</option>
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+
+                    <!-- MUNICIPIO FILTER -->
+                    <div class="filter-group">
+                        <label class="group-title"><i class="fa-solid fa-city"></i> Município</label>
+                        <select id="selectMunicipio" class="select-custom">
+                            <option value="ALL">Todos os Municípios</option>
+                            <!-- Populated dynamically based on regional -->
+                        </select>
+                    </div>
+
+                    <!-- EMPREENDIMENTO CDHU FILTER -->
+                    <div class="filter-group">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                            <label class="group-title" style="margin-bottom: 0;"><i class="fa-solid fa-hotel"></i> Empreendimento CDHU</label>
+                            <button id="btnZoomEmp" class="btn-micro" title="Enquadrar Empreendimento Selecionado no Mapa" style="display: none;">
+                                <i class="fa-solid fa-expand"></i> Focar
+                            </button>
+                        </div>
+                        <select id="selectEmpreendimento" class="select-custom">
+                            <option value="ALL">Todos os Empreendimentos (28 Áreas)</option>
+                            <!-- Populated dynamically based on regional / mun -->
+                        </select>
+                    </div>
+
+                    <!-- CATEGORIA DE EQUIPAMENTO FILTER -->
+                    <div class="filter-group">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <label class="group-title" style="margin-bottom: 0;"><i class="fa-solid fa-icons"></i> Categorias de Equipamentos</label>
+                            <div class="filter-actions-micro">
+                                <button type="button" id="btnSelectAllCats" class="btn-micro" title="Marcar todas">Todos</button>
+                                <button type="button" id="btnClearAllCats" class="btn-micro" title="Desmarcar todas">Limpar</button>
+                            </div>
+                        </div>
+                        <div class="status-checkbox-list" id="categoryFilterContainer">
+                            <!-- Populated dynamically with checkboxes, icons, colors and counters -->
+                        </div>
+                    </div>
+
+                    <!-- OPÇÕES DE AGRUPAMENTO (CLUSTERING) -->
+                    <div class="filter-group">
+                        <label class="group-title"><i class="fa-solid fa-circle-nodes"></i> Visualização de Pontos</label>
+                        <div class="toggle-cluster-wrapper">
+                            <label class="switch-label">
+                                <input type="checkbox" id="toggleClustering" checked>
+                                <span class="slider-toggle"></span>
+                                <span class="switch-text">Agrupar pontos próximos (Cluster)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- CAMADAS DE REFERÊNCIA -->
+                    <div class="filter-group">
+                        <label class="group-title"><i class="fa-solid fa-draw-polygon"></i> Camadas de Referência</label>
+                        <div class="status-checkbox-list">
+                            <div class="status-item">
+                                <div class="status-label">
+                                    <input type="checkbox" id="toggleLimitesAreas" checked>
+                                    <span class="ref-swatch" style="border-color: #00d2d3; background: rgba(0, 210, 211, 0.2);"></span>
+                                    <span>Polígonos de Entorno (CDHU)</span>
+                                </div>
+                            </div>
+                            <div class="status-item">
+                                <div class="status-label">
+                                    <input type="checkbox" id="toggleMunicipiosLayer">
+                                    <span class="ref-swatch" style="border-color: #94a3b8; background: transparent;"></span>
+                                    <span>Divisão Municipal SP</span>
+                                </div>
+                            </div>
+                            <div class="status-item">
+                                <div class="status-label">
+                                    <input type="checkbox" id="toggleRegionaisLayer">
+                                    <span class="ref-swatch" style="border-color: #38bdf8; background: transparent;"></span>
+                                    <span>Limites Regionais CDHU</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DRAG & DROP NEW GEOJSON/KML/KMZ -->
+                    <div class="filter-group">
+                        <label class="group-title"><i class="fa-solid fa-file-import"></i> Adicionar Camadas Externas</label>
+                        <div class="dropzone" id="dropzone">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <p><strong>Clique ou arraste um arquivo</strong> (.geojson, .kml, .kmz) aqui para carregar</p>
+                            <input type="file" id="fileInput" accept=".geojson,.json,.kml,.kmz" style="display: none;">
+                        </div>
+                        
+                        <!-- LISTA DE CAMADAS DO USUÁRIO -->
+                        <div id="userLayersContainer" style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
+                            <!-- Preenchido via JS -->
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- LEAFLET MAP CONTAINER -->
+            <div id="map"></div>
+
+            <!-- FLOATING QUICK COUNTER BADGE -->
+            <div class="map-floating-stats" id="mapFloatingStats">
+                <i class="fa-solid fa-location-dot" style="color: var(--primary);"></i>
+                <span id="floatingStatsText">Carregando dados...</span>
+            </div>
+
+            <!-- FLOATING MAP LEGEND -->
+            <div class="map-legend">
+                <div class="legend-header-toggle" id="legendHeaderToggle">
+                    <div class="legend-title"><i class="fa-solid fa-list-check"></i> Legenda de Equipamentos</div>
+                    <i class="fa-solid fa-chevron-down" id="legendToggleIcon"></i>
+                </div>
+                <div class="legend-items" id="legendContainer">
+                    <!-- Populated dynamically from CONFIG.categories -->
+                </div>
+            </div>
+
+            <!-- FLOATING UPDATE INFO -->
+            <div class="update-info-badge" id="updateInfoBadge" style="display: none;">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <div class="update-content">
+                    <span class="update-date">Última atualização: <strong id="updateDate">--</strong></span>
+                    <span class="update-desc" id="updateDesc">--</span>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- STATISTICS MODAL / DRAWER -->
+    <div class="modal-overlay" id="statsModal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2>
+                    <i class="fa-solid fa-chart-column"></i> Indicadores de Equipamentos Públicos
+                    <span class="area-badge-modal" id="statsModalContext">Consolidado Geral</span>
+                </h2>
+                <button class="btn-close" id="btnCloseStats"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="modal-body">
+                <!-- BANNER INFORMATIVO DE FILTRO ATIVO -->
+                <div id="statsFilterBanner" class="stats-filter-banner">
+                    <i class="fa-solid fa-filter" style="color: var(--primary); font-size: 1.1rem;"></i>
+                    <span id="statsFilterBannerText">Visualizando todos os equipamentos</span>
+                </div>
+
+                <!-- KPI CARDS GRID -->
+                <div class="kpi-grid">
+                    <div class="kpi-card kpi-total">
+                        <div class="kpi-title"><i class="fa-solid fa-layer-group"></i> Total Equipamentos</div>
+                        <div class="kpi-value" id="kpiTotal">0</div>
+                        <div class="kpi-percent" id="kpiSubContext">Total Mapeado</div>
+                    </div>
+                    <div class="kpi-card kpi-saude">
+                        <div class="kpi-title"><i class="fa-solid fa-kit-medical"></i> Saúde</div>
+                        <div class="kpi-value" id="kpiSaude">0</div>
+                        <div class="kpi-percent" id="kpiSaudePct">0%</div>
+                    </div>
+                    <div class="kpi-card kpi-educacao">
+                        <div class="kpi-title"><i class="fa-solid fa-graduation-cap"></i> Escolas e Creches</div>
+                        <div class="kpi-value" id="kpiEducacao">0</div>
+                        <div class="kpi-percent" id="kpiEducacaoPct">0%</div>
+                    </div>
+                    <div class="kpi-card kpi-social">
+                        <div class="kpi-title"><i class="fa-solid fa-hands-holding-child"></i> Assistência Social</div>
+                        <div class="kpi-value" id="kpiSocial">0</div>
+                        <div class="kpi-percent" id="kpiSocialPct">0%</div>
+                    </div>
+                    <div class="kpi-card kpi-servicos">
+                        <div class="kpi-title"><i class="fa-solid fa-building-columns"></i> Serviços Públicos</div>
+                        <div class="kpi-value" id="kpiServicos">0</div>
+                        <div class="kpi-percent" id="kpiServicosPct">0%</div>
+                    </div>
+                    <div class="kpi-card kpi-lazer">
+                        <div class="kpi-title"><i class="fa-solid fa-futbol"></i> Cultura, Esporte e Lazer</div>
+                        <div class="kpi-value" id="kpiLazer">0</div>
+                        <div class="kpi-percent" id="kpiLazerPct">0%</div>
+                    </div>
+                    <div class="kpi-card kpi-ferrovia">
+                        <div class="kpi-title"><i class="fa-solid fa-train"></i> Transporte Ferroviário</div>
+                        <div class="kpi-value" id="kpiFerrovia">0</div>
+                        <div class="kpi-percent" id="kpiFerroviaPct">0%</div>
+                    </div>
+                    <div class="kpi-card kpi-rodoviario">
+                        <div class="kpi-title"><i class="fa-solid fa-bus"></i> Transporte Rodoviário</div>
+                        <div class="kpi-value" id="kpiRodoviario">0</div>
+                        <div class="kpi-percent" id="kpiRodoviarioPct">0%</div>
+                    </div>
+                </div>
+
+                <!-- CHARTS GRID -->
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h3><i class="fa-solid fa-chart-pie"></i> Distribuição por Categoria (%)</h3>
+                        <div class="chart-wrapper">
+                            <canvas id="donutChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <h3><i class="fa-solid fa-chart-bar"></i> Total de Equipamentos por Categoria</h3>
+                        <div class="chart-wrapper">
+                            <canvas id="barChartCategory"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div class="toast" id="toast">
+        <i class="fa-solid fa-circle-check"></i>
+        <span id="toastMessage">Mensagem de notificação</span>
+    </div>
+
+    <!-- EXPORT MODAL -->
+    <div id="exportModal" class="modal-overlay">
+        <div class="modal-container modal-export-container">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-file-export"></i> Exportar Mapa de Equipamentos</h2>
+                <button class="btn-close" id="btnCloseExport"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body modal-export-body">
+                <!-- SELETOR DE ESCOPO DE EXPORTAÇÃO -->
+                <div class="filter-group">
+                    <label class="group-title"><i class="fa-solid fa-crosshairs"></i> Escopo do Mapa</label>
+                    <select id="exportScopeSelect" class="select-custom">
+                        <option value="CURRENT_FILTER">Visualização e Filtro Ativo no Mapa</option>
+                        <option value="SPECIFIC_EMPREENDIMENTO">Empreendimento Específico (Enquadrar Buffer)</option>
+                        <option value="SPECIFIC_MUNICIPIO">Município Específico</option>
+                        <option value="SPECIFIC_REGIONAL">Regional CDHU Específica</option>
+                    </select>
+                </div>
+
+                <!-- SELETOR DINÂMICO DE ALVO DE EXPORTAÇÃO -->
+                <div class="filter-group" id="exportTargetGroup" style="display: none; margin-top: 14px;">
+                    <label class="group-title" id="exportTargetLabel"><i class="fa-solid fa-location-dot"></i> Selecionar Alvo</label>
+                    <select id="exportTargetSelect" class="select-custom">
+                        <!-- Preenchido dinamicamente -->
+                    </select>
+                </div>
+
+                <!-- TÍTULO PERSONALIZADO DO MAPA -->
+                <div class="filter-group" style="margin-top: 14px;">
+                    <label class="group-title"><i class="fa-solid fa-heading"></i> Título do Documento / Prancha</label>
+                    <input type="text" id="exportCustomTitle" class="input-custom" placeholder="Ex: Diagnóstico de Equipamentos — Empreendimento Morar Bem II">
+                </div>
+
+                <!-- FORMATO DO ARQUIVO -->
+                <div class="filter-group" style="margin-top: 14px;">
+                    <label class="group-title"><i class="fa-solid fa-file-lines"></i> Formato de Saída</label>
+                    <div style="display: flex; gap: 12px;">
+                        <button type="button" class="btn-header export-format-btn active" data-format="pdf" style="flex: 1; justify-content: center;">
+                            <i class="fa-solid fa-file-pdf"></i> PDF (A4 Paisagem 300 DPI)
+                        </button>
+                        <button type="button" class="btn-header export-format-btn" data-format="png" style="flex: 1; justify-content: center;">
+                            <i class="fa-solid fa-file-image"></i> PNG (Imagem HD)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- NOTA INFORMATIVA -->
+                <div class="export-hint" style="margin-top: 14px; font-size: 0.8rem; color: var(--text-dim); background: rgba(0,0,0,0.25); padding: 10px 14px; border-radius: 8px; border-left: 3px solid var(--primary);">
+                    <i class="fa-solid fa-circle-info" style="color: var(--primary); margin-right: 6px;"></i>
+                    O documento gerado conterá cabeçalho oficial CDHU / Consórcio Modelo Social, enquadramento de alta resolução sem agrupar clusters, quadro de indicadores estatísticos e convenções cartográficas.
+                </div>
+            </div>
+            <div class="modal-footer modal-export-footer">
+                <button class="btn-header" id="btnCancelExport">Cancelar</button>
+                <button class="btn-header btn-primary" id="btnConfirmExport" style="padding: 10px 22px; font-weight: 700;">
+                    <i class="fa-solid fa-print"></i> Gerar Documento
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HIDDEN PRINT LAYOUT (A4 Landscape: 2970x2100) -->
+    <div id="print-layout" class="print-layout" style="display: none;">
+        <div class="print-header">
+            <div class="print-header-brand">
+                <img src="./assets/logo_cdhu_positivo.svg" alt="CDHU" class="print-logo-cdhu">
+                <div class="print-brand-sep"></div>
+                <img src="./assets/logo_consorcio_modelo_social_dark.svg" alt="Consórcio Modelo Social" class="print-logo-consorcio">
+            </div>
+            <div class="print-header-text">
+                <h1 id="print-title">WebGIS CDHU — Diagnóstico de Equipamentos Públicos</h1>
+                <h2 id="print-subtitle">Mapeamento Cartográfico de Equipamentos no Entorno de Empreendimentos</h2>
+            </div>
+            <div class="print-header-meta">
+                <div class="print-meta-badge">CDHU / CONSÓRCIO MODELO SOCIAL</div>
+                <div class="print-meta-date" id="print-date"></div>
+                <div class="print-meta-filter" id="print-meta-filter">Consolidado Geral</div>
+            </div>
+        </div>
+
+        <!-- SEÇÃO SUPERIOR: MAPA EM ALTA RESOLUÇÃO FULL-WIDTH -->
+        <div class="print-map-section">
+            <div id="print-map-container">
+                <!-- High-res map snapshot inserted here -->
+            </div>
+        </div>
+
+        <!-- SEÇÃO INFERIOR: PAINEL DE ESTATÍSTICAS E LEGENDA HORIZONTAL COMPACTO -->
+        <div class="print-bottom-section" id="print-bottom-container">
+            <!-- Populated dynamically via JS -->
+        </div>
+
+        <div class="print-footer">
+            <span>WebGIS CDHU • Sistema de Informações Geográficas de Equipamentos Públicos</span>
+            <span>Governo do Estado de São Paulo • CDHU | Consórcio Modelo Social</span>
+        </div>
+    </div>
+
+    <!-- OFFSCREEN HIGH-RES MAP RENDER FOR 600 DPI PRINT (EXACT 1:1 ASPECT RATIO 2882x1510) -->
+    <div id="export-map-offscreen" style="position: absolute; top: -99999px; left: -99999px; width: 2882px; height: 1510px; z-index: -9999; background: #081619; overflow: hidden;"></div>
+
+    <!-- JS Libraries -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/togeojson/0.16.0/togeojson.min.js"></script>
+
+    <!-- APPLICATION SCRIPTS -->
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
