@@ -67,65 +67,96 @@ body, html {
 
 .navbar {
     height: 64px;
-    background: rgba(9, 32, 34, 0.85);
+    background: rgba(9, 32, 34, 0.92);
     backdrop-filter: var(--blur-glass);
     border-bottom: 1px solid var(--border-color);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 20px;
+    padding: 0 16px;
+    gap: 12px;
     z-index: 1000;
 }
 
 .brand-container {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.brand-logo-cdhu {
+    height: 34px;
+    max-width: 120px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.brand-logo-consorcio {
+    height: 36px;
+    max-width: 160px;
+    object-fit: contain;
+    flex-shrink: 0;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
 }
 
 .brand-divider {
     width: 1px;
-    height: 28px;
-    background: rgba(255, 255, 255, 0.2);
+    height: 26px;
+    background: rgba(255, 255, 255, 0.18);
+    flex-shrink: 0;
+}
+
+.brand-title {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    flex-shrink: 0;
 }
 
 .brand-title h1 {
     font-family: 'Outfit', sans-serif;
-    font-size: 1.15rem;
-    font-weight: 700;
+    font-size: 1.05rem;
+    font-weight: 800;
     letter-spacing: -0.01em;
-    color: var(--text-main);
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    color: #ffffff;
+    margin: 0;
+    line-height: 1.15;
+    white-space: nowrap;
 }
 
-.brand-title span {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    font-weight: 400;
+.brand-title .brand-subtitle {
+    font-size: 0.70rem;
+    color: #94a3b8;
+    font-weight: 500;
+    white-space: nowrap;
 }
 
 .nav-controls {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    flex-shrink: 1;
+    min-width: 0;
 }
 
 .search-box {
     position: relative;
-    width: 280px;
+    width: 210px;
+    min-width: 120px;
+    flex-shrink: 1;
 }
 
 .search-box input {
     width: 100%;
-    height: 38px;
+    height: 36px;
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
-    padding: 0 14px 0 38px;
+    padding: 0 12px 0 32px;
     color: var(--text-main);
-    font-size: 0.84rem;
+    font-size: 0.80rem;
     transition: var(--transition);
 }
 
@@ -137,26 +168,28 @@ body, html {
 
 .search-box i {
     position: absolute;
-    left: 12px;
+    left: 10px;
     top: 50%;
     transform: translateY(-50%);
     color: var(--text-dim);
-    font-size: 0.9rem;
+    font-size: 0.82rem;
 }
 
 .btn-header {
-    height: 38px;
-    padding: 0 14px;
+    height: 36px;
+    padding: 0 12px;
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
     color: var(--text-main);
-    font-size: 0.84rem;
-    font-weight: 500;
+    font-size: 0.82rem;
+    font-weight: 600;
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
     cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
     transition: var(--transition);
 }
 
@@ -168,9 +201,9 @@ body, html {
 
 .btn-header.btn-primary {
     background: linear-gradient(135deg, var(--primary), #006066);
-    border: 1px solid rgba(56, 189, 248, 0.3);
+    border: 1px solid rgba(56, 189, 248, 0.4);
     color: #fff;
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .btn-header.btn-primary:hover {
@@ -182,11 +215,24 @@ body, html {
     background: linear-gradient(135deg, #0284c7, #0369a1);
     border: 1px solid rgba(56, 189, 248, 0.4);
     color: #fff;
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .btn-header.btn-export-highlight:hover {
     box-shadow: 0 0 16px rgba(2, 132, 199, 0.5);
+    transform: translateY(-1px);
+}
+
+.btn-add-eqp {
+    background: linear-gradient(135deg, #10b981, #047857) !important;
+    border: 1px solid #34d399 !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+}
+
+.btn-add-eqp:hover {
+    background: linear-gradient(135deg, #059669, #065f46) !important;
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.5) !important;
     transform: translateY(-1px);
 }
 
@@ -1401,4 +1447,275 @@ body, html {
     color: #64748b;
     font-weight: 600;
     flex-shrink: 0;
+}
+
+/* ==========================================================================
+   CADASTRO DE NOVOS EQUIPAMENTOS & GEOCODIFICACAO DE ENDERECO
+   ========================================================================== */
+
+.btn-add-eqp {
+    background: linear-gradient(135deg, #10b981, #059669) !important;
+    border-color: #34d399 !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+}
+
+.btn-add-eqp:hover {
+    background: linear-gradient(135deg, #059669, #047857) !important;
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.7);
+    transform: translateY(-1px);
+}
+
+.modal-add-eqp-container {
+    max-width: 680px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.modal-add-eqp-body {
+    padding: 20px 24px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    max-height: calc(88vh - 135px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.modal-add-eqp-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 24px;
+    background: var(--bg-card);
+    border-top: 1px solid var(--border-color);
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+}
+
+/* Address Results Dropdown */
+.address-results-dropdown {
+    margin-top: 8px;
+    background: rgba(9, 32, 34, 0.98);
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-lg);
+    max-height: 200px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.address-result-item {
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+    font-size: 0.82rem;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: var(--transition);
+}
+
+.address-result-item:last-child {
+    border-bottom: none;
+}
+
+.address-result-item:hover {
+    background: rgba(0, 143, 151, 0.35);
+    color: #ffffff;
+}
+
+.address-result-item i {
+    color: var(--accent);
+    flex-shrink: 0;
+    font-size: 0.9rem;
+}
+
+/* Floating Map Picking Bar */
+.map-picking-bar {
+    position: fixed;
+    top: 75px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(9, 32, 34, 0.96);
+    border: 2px solid var(--accent);
+    border-radius: 30px;
+    padding: 10px 24px;
+    box-shadow: var(--shadow-lg), 0 0 24px rgba(0, 210, 211, 0.35);
+    z-index: 2500;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    color: #ffffff;
+    font-size: 0.9rem;
+    backdrop-filter: var(--blur-glass);
+    animation: slideDown 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+}
+
+/* Custom Marker Picker Icon */
+.picker-marker-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 0 20px rgba(245, 158, 11, 0.9), 0 4px 10px rgba(0, 0, 0, 0.8);
+    cursor: grab;
+}
+
+.picker-marker-icon:active {
+    cursor: grabbing;
+}
+
+/* ==========================================================================
+   POPUP ACTIONS & CONFIRMATION MODAL
+   ========================================================================== */
+
+.popup-actions {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding-top: 8px;
+}
+
+.btn-popup-action {
+    padding: 6px 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border-radius: 5px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.btn-popup-action:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.25);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.modal-confirm-container {
+    animation: confirmZoom 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 35px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--border-color);
+}
+
+@keyframes confirmZoom {
+    from {
+        opacity: 0;
+        transform: scale(0.92);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* ==========================================================================
+   DROPDOWN CADASTRAR MENU
+   ========================================================================== */
+
+.dropdown-cadastro {
+    position: relative;
+    display: inline-block;
+}
+
+.dropdown-cadastro-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 290px;
+    background: rgba(9, 32, 34, 0.98);
+    border: 1.5px solid var(--primary);
+    border-radius: 12px;
+    padding: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(0, 143, 151, 0.35);
+    backdrop-filter: blur(12px);
+    z-index: 3000;
+    flex-direction: column;
+    gap: 6px;
+    animation: dropIn 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dropdown-cadastro-menu.show {
+    display: flex;
+}
+
+@keyframes dropIn {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.dropdown-item-cad {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid transparent;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dropdown-item-cad:hover {
+    background: rgba(0, 143, 151, 0.22);
+    border-color: var(--accent);
+    transform: translateX(4px);
+}
+
+.dropdown-item-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.dropdown-item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.dropdown-item-info strong {
+    font-size: 0.84rem;
+    color: #ffffff;
+}
+
+.dropdown-item-info span {
+    font-size: 0.72rem;
+    color: var(--text-muted);
 }

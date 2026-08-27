@@ -10,8 +10,8 @@ const CONFIG = {
     
     // Informações da última atualização
     lastUpdate: {
-        date: "25/08/2026",
-        description: "Diagnóstico consolidado de 28 empreendimentos e 1.904 equipamentos públicos"
+        date: "27/08/2026",
+        description: "Diagnóstico consolidado de 28 empreendimentos e 1.799 equipamentos públicos únicos"
     },
 
     // Caminhos padrão dos arquivos de dados

@@ -26,11 +26,13 @@
         <!-- NAVBAR -->
         <header class="navbar">
             <div class="brand-container">
-                <img src="./assets/cdhu-negativo-v2.png" alt="CDHU Logo" class="brand-logo-img" style="height: 36px; object-fit: contain;">
+                <img src="./assets/cdhu-negativo-v2.png" alt="CDHU Logo" class="brand-logo-cdhu">
                 <div class="brand-divider"></div>
-                <img src="./assets/logo_consorcio_modelo_social_white.svg" alt="Consórcio Modelo Social Logo" class="brand-logo-img" style="height: 38px; max-width: 220px; object-fit: contain;">
+                <img src="./assets/logo_consorcio_modelo_social_negativo.png" alt="Consórcio Modelo Social Logo" class="brand-logo-consorcio">
+                <div class="brand-divider"></div>
                 <div class="brand-title">
-                    <h1>WebGIS CDHU <span>| Equipamentos Públicos no Entorno</span></h1>
+                    <h1>WebGIS CDHU</h1>
+                    <span class="brand-subtitle">Diagnóstico de Equipamentos</span>
                 </div>
             </div>
 
@@ -38,10 +40,37 @@
                 <!-- Search Box -->
                 <div class="search-box">
                     <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="searchInput" placeholder="Buscar equipamento, empreendimento, município...">
+                    <input type="text" id="searchInput" placeholder="Buscar no mapa...">
                 </div>
 
                 <!-- Action Buttons -->
+                <!-- DROPDOWN CADASTRAR -->
+                <div class="dropdown-cadastro">
+                    <button class="btn-header btn-add-eqp" id="btnOpenCadastrar" title="Cadastrar Novo Equipamento ou Empreendimento">
+                        <i class="fa-solid fa-plus-circle"></i> Cadastrar <i class="fa-solid fa-chevron-down" id="arrowCadastrar" style="font-size: 0.68rem; margin-left: 3px; transition: transform 0.2s ease;"></i>
+                    </button>
+                    <div class="dropdown-cadastro-menu" id="dropdownCadastroMenu">
+                        <div class="dropdown-item-cad" id="menuCadastrarEquipamento">
+                            <div class="dropdown-item-icon" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid #38bdf8;">
+                                <i class="fa-solid fa-location-dot"></i>
+                            </div>
+                            <div class="dropdown-item-info">
+                                <strong>Novo Equipamento Público</strong>
+                                <span>UBS, Escolas, CRAS, Parques, etc.</span>
+                            </div>
+                        </div>
+                        <div class="dropdown-item-cad" id="menuCadastrarEmpreendimento">
+                            <div class="dropdown-item-icon" style="background: rgba(249, 115, 22, 0.15); color: #f97316; border: 1px solid #f97316;">
+                                <i class="fa-solid fa-hotel"></i>
+                            </div>
+                            <div class="dropdown-item-info">
+                                <strong>Novo Empreendimento CDHU</strong>
+                                <span>Conjunto habitacional com raio de 2,5 km</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <button class="btn-header" id="btnResetFilters" title="Limpar todos os filtros e resetar visualização">
                     <i class="fa-solid fa-rotate-left"></i> Resetar Filtros
                 </button>
@@ -201,6 +230,237 @@
                 </div>
             </div>
         </main>
+    <!-- FLOATING BAR: MODO DE SELECAO DE PONTO NO MAPA -->
+    <div id="mapPickingBar" class="map-picking-bar" style="display: none;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <i class="fa-solid fa-location-dot" style="color: #f59e0b; font-size: 1.3rem;"></i>
+            <span><strong>Modo de Posicionamento:</strong> Clique no mapa ou arraste o marcador para a posição exata.</span>
+        </div>
+        <button class="btn-header btn-primary" id="btnConfirmPickedLocation" style="padding: 6px 18px; font-weight: 700; white-space: nowrap;">
+            <i class="fa-solid fa-check"></i> Confirmar Posição
+        </button>
+    </div>
+
+    <!-- MODAL: CADASTRAR / EDITAR EQUIPAMENTO PUBLICO -->
+    <div id="addEquipmentModal" class="modal-overlay">
+        <div class="modal-container modal-add-eqp-container">
+            <div class="modal-header">
+                <h2 id="addEqpModalTitle"><i class="fa-solid fa-plus-circle" style="color: #10b981;"></i> <span>Cadastrar Novo Equipamento Público</span></h2>
+                <button class="btn-close" id="btnCloseAddEquipment"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body modal-add-eqp-body">
+                <form id="formAddEquipment" onsubmit="return false;">
+                    <!-- ID OCULTO PARA EDICAO -->
+                    <input type="hidden" id="addEqpUid" value="">
+
+                    <!-- NOME DO EQUIPAMENTO -->
+                    <div class="filter-group">
+                        <label class="group-title"><i class="fa-solid fa-tag"></i> Nome do Equipamento <span style="color:#ef4444;">*</span></label>
+                        <input type="text" id="addEqpNome" class="input-custom" placeholder="Ex: UBS Jardim Alice, EMEB Cecília Meireles, CRAS..." required>
+                    </div>
+
+                    <!-- CATEGORIA -->
+                    <div class="filter-group" style="margin-top: 14px;">
+                        <label class="group-title"><i class="fa-solid fa-shapes"></i> Categoria do Equipamento <span style="color:#ef4444;">*</span></label>
+                        <select id="addEqpCategoria" class="select-custom" required>
+                            <option value="" disabled selected>Selecione a Categoria...</option>
+                            <option value="Saúde">🔴 Saúde (UBS, UPA, Hospital, CAPS, Ambulatório)</option>
+                            <option value="Escolas e Creches">🔵 Escolas e Creches (EMEB, EE, Creche, Faculdade)</option>
+                            <option value="Assistência Social">🟠 Assistência Social (CRAS, CREAS, Conselho Tutelar)</option>
+                            <option value="Serviços Públicos">🟣 Serviços Públicos (Prefeitura, Correios, Delegacia)</option>
+                            <option value="Cultura, Esporte e Lazer">🟢 Cultura, Esporte e Lazer (Parque, Praça, Centro Esportivo)</option>
+                            <option value="Transporte Ferroviário">🟡 Transporte Ferroviário (Estação Metrô/Trem)</option>
+                            <option value="Transporte Rodoviário">🟤 Transporte Rodoviário (Terminal, Ponto de Ônibus)</option>
+                        </select>
+                    </div>
+
+                    <!-- EMPREENDIMENTO CDHU (OBRIGATORIO) -->
+                    <div class="filter-group" style="margin-top: 14px;">
+                        <label class="group-title"><i class="fa-solid fa-hotel"></i> Empreendimento CDHU de Referência <span style="color:#ef4444;">*</span></label>
+                        <select id="addEqpEmpreendimento" class="select-custom" required>
+                            <option value="" disabled selected>Selecione o Empreendimento CDHU...</option>
+                            <!-- Preenchido dinamicamente via JS -->
+                        </select>
+                    </div>
+
+                    <!-- SECAO DE LOCALIZACAO E GEORREFERENCIAMENTO -->
+                    <div class="location-section" style="margin-top: 16px; background: rgba(0, 143, 151, 0.12); border: 1.5px solid var(--primary); border-radius: 10px; padding: 14px 16px;">
+                        <div style="font-weight: 700; font-size: 0.9rem; color: #ffffff; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
+                            <span><i class="fa-solid fa-location-crosshairs" style="color: var(--accent);"></i> Localização e Posicionamento Preciso</span>
+                            <span style="font-size: 0.74rem; color: var(--accent); font-weight: 600;">Geocodificação Direta</span>
+                        </div>
+
+                        <!-- BUSCA POR ENDERECO -->
+                        <div class="filter-group">
+                            <label class="group-title" style="font-size: 0.78rem;"><i class="fa-solid fa-magnifying-glass-location"></i> Buscar por Endereço (Rua, Número, Bairro, Município)</label>
+                            <div style="display: flex; gap: 8px;">
+                                <input type="text" id="addEqpSearchAddress" class="input-custom" placeholder="Digite o endereço completo para buscar...">
+                                <button type="button" class="btn-header btn-primary" id="btnGeocodeAddress" style="padding: 0 16px; white-space: nowrap;">
+                                    <i class="fa-solid fa-magnifying-glass"></i> Buscar
+                                </button>
+                            </div>
+                            <div id="addressSearchResults" class="address-results-dropdown" style="display: none;"></div>
+                        </div>
+
+                        <!-- BOTAO MARCAR / AJUSTAR NO MAPA -->
+                        <div style="margin-top: 10px; display: flex; gap: 10px;">
+                            <button type="button" class="btn-header" id="btnPickOnMap" style="flex: 1; justify-content: center; background: rgba(56, 189, 248, 0.2); border: 1px solid #38bdf8; color: #38bdf8;">
+                                <i class="fa-solid fa-hand-pointer"></i> Clicar / Ajustar Posição no Mapa
+                            </button>
+                        </div>
+
+                        <!-- COORDENADAS (LATITUDE / LONGITUDE) -->
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px;">
+                            <div>
+                                <label style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600;">Latitude (Y) <span style="color:#ef4444;">*</span></label>
+                                <input type="number" step="any" id="addEqpLat" class="input-custom" placeholder="Ex: -23.55052" required>
+                            </div>
+                            <div>
+                                <label style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600;">Longitude (X) <span style="color:#ef4444;">*</span></label>
+                                <input type="number" step="any" id="addEqpLng" class="input-custom" placeholder="Ex: -46.63330" required>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer modal-add-eqp-footer">
+                <button class="btn-header" id="btnExportCustomGeojson" title="Baixar arquivo GeoJSON com todos os dados atualizados">
+                    <i class="fa-solid fa-download"></i> Baixar Base GeoJSON
+                </button>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-header" id="btnCancelAddEquipment">Cancelar</button>
+                    <button class="btn-header btn-primary" id="btnSaveEquipment" style="padding: 10px 22px; font-weight: 700; background: linear-gradient(135deg, #10b981, #059669); border-color: #34d399;">
+                        <i class="fa-solid fa-floppy-disk"></i> Salvar Equipamento
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CADASTRAR NOVO EMPREENDIMENTO CDHU -->
+    <div id="addEmpreendimentoModal" class="modal-overlay">
+        <div class="modal-container modal-add-eqp-container">
+            <div class="modal-header">
+                <h2 id="addEmpModalTitle"><i class="fa-solid fa-hotel" style="color: #f97316;"></i> <span>Cadastrar Novo Empreendimento CDHU</span></h2>
+                <button class="btn-close" id="btnCloseAddEmpreendimento"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body modal-add-eqp-body">
+                <form id="formAddEmpreendimento" onsubmit="return false;">
+                    <!-- NOME DO EMPREENDIMENTO -->
+                    <div class="filter-group">
+                        <label class="group-title"><i class="fa-solid fa-hotel"></i> Nome do Empreendimento Habitacional <span style="color:#ef4444;">*</span></label>
+                        <input type="text" id="addEmpNome" class="input-custom" placeholder="Ex: Residencial Parque dos Ipês, CDHU Vila Nova..." required>
+                    </div>
+
+                    <!-- MUNICIPIO -->
+                    <div class="filter-group" style="margin-top: 14px;">
+                        <label class="group-title"><i class="fa-solid fa-city"></i> Município <span style="color:#ef4444;">*</span></label>
+                        <input type="text" id="addEmpMunicipio" class="input-custom" placeholder="Ex: São Paulo, Diadema, Guarulhos, Santos..." required>
+                    </div>
+
+                    <!-- REGIONAL CDHU -->
+                    <div class="filter-group" style="margin-top: 14px;">
+                        <label class="group-title"><i class="fa-solid fa-map-location-dot"></i> Regional CDHU <span style="color:#ef4444;">*</span></label>
+                        <select id="addEmpRegional" class="select-custom" required>
+                            <option value="" disabled selected>Selecione a Regional CDHU...</option>
+                            <option value="Região Metropolitana de São Paulo">Região Metropolitana de São Paulo</option>
+                            <option value="Baixada Santista">Baixada Santista</option>
+                            <option value="Campinas">Campinas</option>
+                            <option value="Sorocaba">Sorocaba</option>
+                            <option value="Vale do Paraíba / Litoral Norte">Vale do Paraíba / Litoral Norte</option>
+                            <option value="Bauru">Bauru</option>
+                            <option value="Ribeirão Preto">Ribeirão Preto</option>
+                            <option value="São José do Rio Preto">São José do Rio Preto</option>
+                            <option value="Presidente Prudente">Presidente Prudente</option>
+                            <option value="Marília">Marília</option>
+                            <option value="Araçatuba">Araçatuba</option>
+                            <option value="Central (Araraquara/São Carlos)">Central (Araraquara/São Carlos)</option>
+                            <option value="Registro / Vale do Ribeira">Registro / Vale do Ribeira</option>
+                        </select>
+                    </div>
+
+                    <!-- RAIO DO BUFFER DE ENTORNO -->
+                    <div class="filter-group" style="margin-top: 14px;">
+                        <label class="group-title"><i class="fa-solid fa-circle-dot"></i> Raio de Análise do Entorno (Metros)</label>
+                        <input type="number" id="addEmpRaio" class="input-custom" value="2500" min="500" max="10000" step="100" placeholder="Padrão: 2500 metros (2.5 km)">
+                    </div>
+
+                    <!-- SECAO DE LOCALIZACAO E GEORREFERENCIAMENTO -->
+                    <div class="location-section" style="margin-top: 16px; background: rgba(249, 115, 22, 0.12); border: 1.5px solid #f97316; border-radius: 10px; padding: 14px 16px;">
+                        <div style="font-weight: 700; font-size: 0.9rem; color: #ffffff; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
+                            <span><i class="fa-solid fa-location-crosshairs" style="color: #f97316;"></i> Localização do Ponto Central do Empreendimento</span>
+                            <span style="font-size: 0.74rem; color: #fdba74; font-weight: 600;">Geocodificação Direta</span>
+                        </div>
+
+                        <!-- BUSCA POR ENDERECO -->
+                        <div class="filter-group">
+                            <label class="group-title" style="font-size: 0.78rem;"><i class="fa-solid fa-magnifying-glass-location"></i> Buscar por Endereço (Rua, Número, Bairro, Município)</label>
+                            <div style="display: flex; gap: 8px;">
+                                <input type="text" id="addEmpSearchAddress" class="input-custom" placeholder="Digite o endereço do empreendimento...">
+                                <button type="button" class="btn-header btn-primary" id="btnGeocodeEmpAddress" style="padding: 0 16px; white-space: nowrap; background: #ea580c; border-color: #f97316;">
+                                    <i class="fa-solid fa-magnifying-glass"></i> Buscar
+                                </button>
+                            </div>
+                            <div id="addressResultsEmp" class="address-results-dropdown" style="display: none;"></div>
+                        </div>
+
+                        <!-- BOTAO MARCAR / AJUSTAR NO MAPA -->
+                        <div style="margin-top: 10px; display: flex; gap: 10px;">
+                            <button type="button" class="btn-header" id="btnPickEmpOnMap" style="flex: 1; justify-content: center; background: rgba(249, 115, 22, 0.2); border: 1px solid #f97316; color: #fdba74;">
+                                <i class="fa-solid fa-hand-pointer"></i> Clicar / Ajustar Ponto no Mapa
+                            </button>
+                        </div>
+
+                        <!-- COORDENADAS (LATITUDE / LONGITUDE) -->
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px;">
+                            <div>
+                                <label style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600;">Latitude (Y) <span style="color:#ef4444;">*</span></label>
+                                <input type="number" step="any" id="addEmpLat" class="input-custom" placeholder="Ex: -23.55052" required>
+                            </div>
+                            <div>
+                                <label style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600;">Longitude (X) <span style="color:#ef4444;">*</span></label>
+                                <input type="number" step="any" id="addEmpLng" class="input-custom" placeholder="Ex: -46.63330" required>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer modal-add-eqp-footer" style="justify-content: flex-end;">
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-header" id="btnCancelAddEmpreendimento">Cancelar</button>
+                    <button class="btn-header btn-primary" id="btnSaveEmpreendimento" style="padding: 10px 22px; font-weight: 700; background: linear-gradient(135deg, #f97316, #ea580c); border-color: #fb923c;">
+                        <i class="fa-solid fa-floppy-disk"></i> Salvar Empreendimento
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACAO DE ALTERACAO / EXCLUSAO -->
+    <div id="confirmModal" class="modal-overlay">
+        <div class="modal-container modal-confirm-container" style="max-width: 520px;">
+            <div class="modal-header">
+                <h2 id="confirmModalTitle"><i class="fa-solid fa-triangle-exclamation" style="color: #f59e0b;"></i> Confirmar Modificação</h2>
+                <button class="btn-close" id="btnCloseConfirm"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body modal-confirm-body" style="padding: 20px 24px;">
+                <p id="confirmModalMessage" style="font-size: 0.95rem; line-height: 1.5; color: #ffffff; margin-bottom: 14px;">
+                    Deseja realmente salvar as alterações realizadas?
+                </p>
+                <div id="confirmModalDetails" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; font-size: 0.82rem; color: #cbd5e1; display: none; margin-bottom: 12px;">
+                    <!-- Detalhes preenchidos via JS -->
+                </div>
+                <p style="font-size: 0.78rem; color: #94a3b8;">
+                    <i class="fa-solid fa-circle-info" style="color: var(--accent);"></i> Esta ação atualizará permanentemente a base de dados cartográfica e os indicadores estatísticos.
+                </p>
+            </div>
+            <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; padding: 14px 24px; background: var(--bg-card); border-top: 1px solid var(--border-color);">
+                <button class="btn-header" id="btnCancelConfirm">Não, Cancelar</button>
+                <button class="btn-header btn-primary" id="btnAcceptConfirm" style="padding: 9px 20px; font-weight: 700;">
+                    <i class="fa-solid fa-check"></i> Sim, Salvar Alterações
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- STATISTICS MODAL / DRAWER -->
@@ -327,10 +587,10 @@
                     <label class="group-title"><i class="fa-solid fa-file-lines"></i> Formato de Saída</label>
                     <div style="display: flex; gap: 12px;">
                         <button type="button" class="btn-header export-format-btn active" data-format="pdf" style="flex: 1; justify-content: center;">
-                            <i class="fa-solid fa-file-pdf"></i> PDF (A4 Paisagem 300 DPI)
+                            <i class="fa-solid fa-file-pdf"></i> PDF
                         </button>
                         <button type="button" class="btn-header export-format-btn" data-format="png" style="flex: 1; justify-content: center;">
-                            <i class="fa-solid fa-file-image"></i> PNG (Imagem HD)
+                            <i class="fa-solid fa-file-image"></i> PNG
                         </button>
                     </div>
                 </div>
@@ -354,9 +614,9 @@
     <div id="print-layout" class="print-layout" style="display: none;">
         <div class="print-header">
             <div class="print-header-brand">
-                <img src="./assets/logo_cdhu_positivo.svg" alt="CDHU" class="print-logo-cdhu">
+                <img src="./assets/logo_cdhu_positivo.png" alt="CDHU" class="print-logo-cdhu">
                 <div class="print-brand-sep"></div>
-                <img src="./assets/logo_consorcio_modelo_social_dark.svg" alt="Consórcio Modelo Social" class="print-logo-consorcio">
+                <img src="./assets/logo_consorcio_modelo_social.png" alt="Consórcio Modelo Social" class="print-logo-consorcio">
             </div>
             <div class="print-header-text">
                 <h1 id="print-title">WebGIS CDHU — Diagnóstico de Equipamentos Públicos</h1>
